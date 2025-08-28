@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Points Pro — LFC Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LFC Points">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#14090b;           /* deep red-black */
+  --panel:#1b0f10;        /* panel red-black */
+  --line:#3c1b1f;         /* border */
+  --text:#fff5f5;
+  --muted:#e3bfc4;
+  --brand:#c8102e;        /* Liverpool red */
+  --brand-2:#9b0f25;      /* darker red */
+  --gold:#f6c343;         /* accent gold */
+  --ok:#10b981;
+  --danger:#ef4444;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button,a,[role="button"]{touch-action:manipulation}
+input,select,textarea,button{font-size:16px}
+html,body{height:100%;margin:0;background:radial-gradient(1200px 800px at 20% -10%, #2a0f13 0%, #14090b 60%);color:var(--text);-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:18px}
+.header{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.logo{width:44px;height:44px;border-radius:12px;background:conic-gradient(from 200deg at 50% 50%, var(--brand), var(--brand-2));display:flex;align-items:center;justify-content:center;border:1px solid #5a1f26;box-shadow:0 8px 24px rgba(200,16,46,.25)}
+.logo span{font-weight:900}
+.h1{font-size:22px;font-weight:900;letter-spacing:.3px}
+.ynwa{font-size:12px;color:var(--gold);letter-spacing:.3px}
+
+.kpi{font-size:52px;font-weight:900;margin:4px 0 0}
+.sub{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.card{background:linear-gradient(180deg,#1e0f11,#150a0c);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;box-shadow:0 10px 30px rgba(200,16,46,.15) inset, 0 4px 16px rgba(0,0,0,.35)}
+.btn{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#1f0c0f,#13080a);color:var(--text);cursor:pointer;transition:transform .06s ease, box-shadow .2s}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#d0162f,#9b0f25);border-color:#57141a;box-shadow:0 6px 18px rgba(200,16,46,.35)}
+.btn.gold{background:linear-gradient(180deg,#ffd772,#e4b031);border-color:#7a5b12;color:#2b1c00;box-shadow:0 6px 18px rgba(246,195,67,.35)}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:#542028;background:#2b0d10;color:#ffd4d4}
+
+.badge{padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:#311416;background:#ffe6b3; color:#3a2200}
+.input{background:#12090b;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:8px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;background:linear-gradient(180deg,#1f0c0f,#13080a)}
+.tab.active{background:linear-gradient(180deg,#d0162f,#9b0f25);border-color:#57141a;color:#fff;box-shadow:0 6px 18px rgba(200,16,46,.25)}
+.hidden{display:none}
+
+.grid{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+.grid .btn{display:flex;justify-content:space-between;align-items:center;border-radius:14px;padding:12px 14px}
+.tag{font-size:11px;color:#ffd8a6;border:1px solid #61421a;border-radius:999px;padding:2px 6px;margin-left:8px}
+
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;font-size:14px}
+.table th{color:var(--muted);font-weight:600}
+.delta-pos{color:#74f59b}
+.delta-neg{color:#ff9fa3}
+
+.progress{height:12px;background:#0c0708;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,#ffd772,#f6c343);width:0%;transition:width .35s ease}
+
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,#1f0c0f,#13080a);border:1px solid var(--line);border-radius:12px;padding:10px 14px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.hidden{display:none}
+.small{font-size:12px;color:var(--muted);margin-top:6px}
+
+@media(min-width:880px){
+  .layout{display:grid;grid-template-columns: 1.1fr .9fr; gap:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="logo"><span>🔴</span></div>
+    <div>
+      <div class="h1">Points Pro — LFC</div>
+      <div class="ynwa">You'll Never Walk Alone</div>
+    </div>
+    <div class="right" style="margin-left:auto;display:flex;gap:8px">
+      <button id="undo" class="btn ghost">↩︎ 元に戻す</button>
+      <button id="export" class="btn ghost">⬇︎ エクスポート</button>
+      <label class="btn ghost" for="importFile">⬆︎ インポート</label>
+      <input id="importFile" type="file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="sub">現在ポイント</div>
+          <div id="bal" class="kpi">0</div>
+        </div>
+        <div class="right" style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <div class="sub">目標</div><div id="goalBadge" class="badge">未設定</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="progress" style="flex:1"><div id="prog"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" data-tab="earn">獲得</div>
+        <div class="tab" data-tab="use">利用</div>
+        <div class="tab" data-tab="items">項目</div>
+        <div class="tab" data-tab="history">履歴</div>
+        <div class="tab" data-tab="settings">設定</div>
+      </div>
+      <!-- Earn -->
+      <div id="panel-earn">
+        <div class="grid" id="quickGrid" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:10px">
+          <input id="title" class="input" placeholder="例: 単語100個" style="flex:1">
+          <input id="pts" class="input" type="number" placeholder="+/-" style="width:120px">
+          <button id="add" class="btn primary">追加</button>
+        </div>
+        <div class="small">データは端末内に保存（localStorage）</div>
+      </div>
+
+      <!-- Use -->
+      <div id="panel-use" class="hidden">
+        <div class="row" style="margin-top:8px">
+          <input id="useTitle" class="input" placeholder="使いみち（例: ゲーム30分）" style="flex:1">
+          <input id="usePts" class="input" type="number" placeholder="-30 など" style="width:140px">
+          <button id="useAdd" class="btn">利用する</button>
+        </div>
+      </div>
+
+      <!-- Items -->
+      <div id="panel-items" class="hidden">
+        <div class="row" style="margin-top:8px">
+          <input id="itName" class="input" placeholder="項目（例: サラー（英語））" style="flex:1">
+          <input id="itPts" class="input" type="number" placeholder="デフォ +pt" style="width:120px">
+          <button id="itAdd" class="btn gold">追加</button>
+        </div>
+        <table class="table" style="margin-top:10px">
+          <thead><tr><th>項目</th><th>デフォpt</th><th></th></tr></thead>
+          <tbody id="itTable"></tbody>
+        </table>
+      </div>
+
+      <!-- History -->
+      <div id="panel-history" class="hidden">
+        <div class="row" style="margin-top:8px">
+          <select id="filter" class="input" style="width:160px">
+            <option value="all">全部</option>
+            <option value="earn">獲得のみ</option>
+            <option value="use">利用のみ</option>
+            <option value="today">今日</option>
+          </select>
+          <button id="clear" class="btn danger">履歴 全削除</button>
+        </div>
+        <table class="table" style="margin-top:10px">
+          <thead><tr><th>日時</th><th>内容</th><th>増減</th><th></th></tr></thead>
+          <tbody id="hist"></tbody>
+        </table>
+      </div>
+
+      <!-- Settings -->
+      <div id="panel-settings" class="hidden">
+        <div class="row" style="margin-top:8px">
+          <input id="goal" class="input" type="number" placeholder="目標ポイント">
+          <button id="saveGoal" class="btn">保存</button>
+          <button id="resetBal" class="btn danger">ポイント=0にする</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const $$=s=>Array.from(document.querySelectorAll(s));
+  const KEY="points_pro_lfc_v1";
+
+  let state={
+    bal:0,
+    h:[], // {id,t,title,delta}
+    goal:null,
+    // 初期クイック項目（2025/26 LFC現役メンバーを反映。後から自由に編集可）
+    items:[
+      {id:uid(), name:"サラー（英語）", pt:50},
+      {id:uid(), name:"ヴァン・ダイク（筋トレ）", pt:40},
+      {id:uid(), name:"ソボスライ（作業）", pt:30},
+      {id:uid(), name:"マック・アリスター（家事）", pt:20},
+      {id:uid(), name:"ガクポ（読書）", pt:25},
+      {id:uid(), name:"ジョタ（早起き）", pt:30},
+      {id:uid(), name:"コナテ（姿勢）", pt:10},
+      {id:uid(), name:"ロバートソン（ストレッチ）", pt:15},
+      {id:uid(), name:"ジョー・ゴメス（片付け）", pt:15},
+      {id:uid(), name:"コナー・ブラッドリー（散歩）", pt:15},
+      {id:uid(), name:"ミロシュ・ケルケズ（ラン）", pt:20},
+      {id:uid(), name:"ジェレミー・フリンポン（タイピング）", pt:15},
+      {id:uid(), name:"ジョバンニ・レオーニ（メモ整理）", pt:10},
+      {id:uid(), name:"アリソン（呼吸）", pt:10},
+      {id:uid(), name:"ママルダシュヴィリ（瞑想）", pt:10},
+      {id:uid(), name:"ハーヴェイ・エリオット（水分補給）", pt:10},
+      {id:uid(), name:"カーティス・ジョーンズ（姿勢）", pt:10},
+      {id:uid(), name:"ヒューゴ・エキティケ（ランニング）", pt:35}
+    ],
+    last:null
+  };
+
+  // localStorage load
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(s){ state=Object.assign(state,s); }
+  }catch{}
+
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+  function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
+  function now(){ const d=new Date(); const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+  function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.remove("hidden"); setTimeout(()=>t.classList.add("hidden"),900); }
+
+  // actions
+  function addHistory(title, delta){
+    const rec={id:uid(), t:now(), title, delta};
+    state.h.unshift(rec);
+    state.bal+=delta;
+    state.last=rec.id;
+    save();
+    toast((delta>0?"+":"")+delta+" pt "+title);
+  }
+  function deleteHistory(id){
+    const idx=state.h.findIndex(r=>r.id===id);
+    if(idx>=0){ state.bal-=state.h[idx].delta; state.h.splice(idx,1); save(); }
+  }
+  function editHistory(id, title, delta){
+    const r=state.h.find(x=>x.id===id);
+    if(!r) return;
+    state.bal -= r.delta;
+    r.title = title;
+    r.delta = delta;
+    state.bal += r.delta;
+    save();
+  }
+  function undo(){
+    if(!state.last){ toast("直前の操作がありません"); return; }
+    const id=state.last; state.last=null;
+    deleteHistory(id);
+    toast("元に戻しました");
+  }
+
+  // tabs
+  const tabs=$$(".tab");
+  tabs.forEach(tab=>tab.addEventListener("click", ()=>{
+    tabs.forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    const name=tab.dataset.tab;
+    ["earn","use","items","history","settings"].forEach(id=>{
+      const el=$("#panel-"+id); if(el) el.classList.toggle("hidden", id!==name);
+    });
+  }));
+
+  // render items & quick grid
+  function renderItems(){
+    const grid=$("#quickGrid"); grid.innerHTML="";
+    state.items.forEach(it=>{
+      const b=document.createElement("button");
+      b.className="btn";
+      b.innerHTML=`<span>${it.name}</span><span>${it.pt>0?`+${it.pt}`:it.pt}</span>`;
+      b.addEventListener("click", ()=> addHistory(it.name, Number(it.pt)));
+      grid.appendChild(b);
+    });
+
+    const tb=$("#itTable"); tb.innerHTML="";
+    state.items.forEach(it=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`<td>${it.name}</td><td>${it.pt>0?`+${it.pt}`:it.pt}</td>
+      <td style="text-align:right">
+        <button data-id="${it.id}" class="btn ghost small-edit">編集</button>
+        <button data-id="${it.id}" class="btn danger small-del">削除</button>
+      </td>`;
+      tb.appendChild(tr);
+    });
+    $$(".small-del").forEach(b=>b.addEventListener("click", ()=>{
+      const id=b.dataset.id;
+      state.items=state.items.filter(x=>x.id!==id);
+      save();
+    }));
+    $$(".small-edit").forEach(b=>b.addEventListener("click", ()=>{
+      const id=b.dataset.id;
+      const it=state.items.find(x=>x.id===id);
+      if(!it) return;
+      const name=prompt("項目名を編集", it.name);
+      if(name==null) return;
+      const pt=Number(prompt("デフォポイント（+/-）", it.pt));
+      if(!pt && pt!==0) return;
+      it.name=name; it.pt=pt; save();
+    }));
+  }
+
+  // history & filters
+  function renderHistory(){
+    const f=$("#filter").value;
+    const today=new Date().toDateString();
+    const tb=$("#hist"); tb.innerHTML="";
+    state.h.filter(r=>{
+      if(f==="earn") return r.delta>0;
+      if(f==="use") return r.delta<0;
+      if(f==="today") return new Date(r.t).toDateString()===today;
+      return true;
+    }).forEach(r=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`<td>${r.t}</td><td>${r.title}</td><td class="${r.delta>0?'delta-pos':'delta-neg'}">${r.delta>0?`+${r.delta}`:r.delta}</td>
+      <td style="text-align:right">
+        <button class="btn ghost edit" data-id="${r.id}">編集</button>
+        <button class="btn danger del" data-id="${r.id}">削除</button>
+      </td>`;
+      tb.appendChild(tr);
+    });
+    $$(".del").forEach(b=>b.addEventListener("click", ()=>{
+      const id=b.dataset.id;
+      if(confirm("削除しますか？")) deleteHistory(id);
+    }));
+    $$(".edit").forEach(b=>b.addEventListener("click", ()=>{
+      const id=b.dataset.id;
+      const r=state.h.find(x=>x.id===id);
+      if(!r) return;
+      const title=prompt("内容を編集", r.title);
+      if(title==null) return;
+      const delta=Number(prompt("増減（+/-）", r.delta));
+      if(!delta && delta!==0) return;
+      editHistory(id,title,delta);
+    }));
+  }
+
+  // goal/progress
+  function renderTop(){
+    $("#bal").textContent=state.bal;
+    $("#goalBadge").textContent = (state.goal!=null? `目標 ${state.goal} pt` : "未設定");
+    const prog=$("#prog");
+    let pct=0;
+    if(state.goal && state.goal>0){
+      pct=Math.max(0, Math.min(100, Math.round(100*state.bal/state.goal)));
+    }
+    prog.style.width=pct+"%";
+  }
+
+  function render(){ renderTop(); renderItems(); renderHistory(); }
+
+  // bindings
+  $("#add").addEventListener("click", ()=>{
+    const t=$("#title").value.trim()||"カスタム";
+    const p=Number($("#pts").value||0);
+    if(!p){ toast("ポイントを入れてね"); return; }
+    addHistory(t,p); $("#title").value=""; $("#pts").value="";
+  });
+  $("#useAdd").addEventListener("click", ()=>{
+    const t=$("#useTitle").value.trim()||"利用";
+    const p=Number($("#usePts").value||0);
+    if(!p){ toast("マイナス値を入れてね"); return; }
+    addHistory(t,-Math.abs(p)); $("#useTitle").value=""; $("#usePts").value="";
+  });
+  $("#itAdd").addEventListener("click", ()=>{
+    const name=$("#itName").value.trim();
+    const pt=Number($("#itPts").value||0);
+    if(!name || (!pt && pt!==0)){ toast("項目名とポイントを入れてね"); return; }
+    state.items.push({id:uid(), name, pt}); $("#itName").value=""; $("#itPts").value="";
+    save();
+  });
+  $("#saveGoal").addEventListener("click", ()=>{
+    const g=Number($("#goal").value||0);
+    if(!g){ toast("目標を入れてね"); return; }
+    state.goal=g; save(); toast("目標を保存しました");
+  });
+  $("#resetBal").addEventListener("click", ()=>{
+    if(confirm("現在ポイントを0にしますか？")){ state.bal=0; save(); }
+  });
+  $("#clear").addEventListener("click", ()=>{
+    if(confirm("履歴をすべて削除しますか？")){ state.h=[]; save(); }
+  });
+  $("#filter").addEventListener("change", renderHistory);
+  $("#undo").addEventListener("click", undo);
+  $("#export").addEventListener("click", ()=>{
+    const blob=new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="points-backup.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $("#importFile").addEventListener("change", e=>{
+    const f=e.target.files[0];
+    if(!f) return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      try{
+        const obj=JSON.parse(rd.result);
+        if(typeof obj!=="object" || !("bal" in obj) || !("h" in obj)) throw 0;
+        state=obj; save(); toast("インポートしました");
+      }catch{ toast("JSONが不正です"); }
+    };
+    rd.readAsText(f);
+  });
+
+  // initial render
+  render();
+
+  // iOS double-tap zoom guard
+  let lastTouch=0;
+  document.addEventListener("touchend", e=>{
+    const now=Date.now();
+    if(now-lastTouch<=300){ e.preventDefault(); }
+    lastTouch=now;
+  }, {passive:false});
+
+})();
+</script>
+</body>
+</html>
